@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-next-app@latest rodada --typescript --tailwind --eslint --app --src-dir --import-alias \"@/*\" --no-git)",
+      "Bash(npm install *)",
+      "Bash(mkdir -p \"/c/0_Projetos/ClaudeCodeTeste20260416/rodada/src/app/\\(admin\\)/rodadas/[id]/empresas\")",
+      "Bash(mkdir -p \"/c/0_Projetos/ClaudeCodeTeste20260416/rodada/src/app/\\(admin\\)/rodadas/[id]/datas\")",
+      "Bash(mkdir -p \"/c/0_Projetos/ClaudeCodeTeste20260416/rodada/src/app/\\(admin\\)/rodadas/[id]/participantes\")",
+      "Bash(mkdir -p \"/c/0_Projetos/ClaudeCodeTeste20260416/rodada/src/app/\\(admin\\)/rodadas/[id]/agendamentos\")",
+      "Bash(mkdir -p \"/c/0_Projetos/ClaudeCodeTeste20260416/rodada/src/app/\\(admin\\)/rodadas/[id]/credenciamento\")",
+      "Bash(mkdir -p \"/c/0_Projetos/ClaudeCodeTeste20260416/rodada/src/app/\\(admin\\)/rodadas/[id]/books\")",
+      "Bash(mkdir -p \"/c/0_Projetos/ClaudeCodeTeste20260416/rodada/src/app/\\(admin\\)/rodadas/[id]/agendas\")",
+      "Bash(npx prisma *)",
+      "Bash(DATABASE_URL=\"postgresql://user:pass@localhost:5432/rodada\" npx prisma generate)",
+      "Bash(DATABASE_URL=\"postgresql://user:pass@localhost:5432/rodada\" DIRECT_URL=\"postgresql://user:pass@localhost:5432/rodada\" npx prisma generate)",
+      "Bash(npx tsc *)",
+      "Bash(npx next *)",
+      "Bash(python3 -c \" import sys, json lines = sys.stdin.read\\(\\).strip\\(\\).split\\('\\\\n'\\) for line in lines[-30:]: try: obj = json.loads\\(line\\) role = obj.get\\('role', ''\\) content = obj.get\\('content', ''\\) if isinstance\\(content, list\\): for c in content: if isinstance\\(c, dict\\) and c.get\\('type'\\) == 'text': print\\(f'[{role}] {c[\\\\\"text\\\\\"][:500]}'\\) elif isinstance\\(content, str\\): print\\(f'[{role}] {content[:500]}'\\) except: pass \")",
+      "Bash(npm run *)",
+      "Bash(curl -s http://localhost:3000 -o /dev/null -w \"%{http_code}\")",
+      "Bash(taskkill /PID 30416 /F)",
+      "Bash(cmd.exe /c \"taskkill /PID 30416 /F\")",
+      "Bash(cmd.exe /c \"netstat -ano | findstr :3000\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3001/)",
+      "Bash(curl -s http://localhost:3001/admin/rodadas)",
+      "Bash(curl -v http://localhost:3001/admin/rodadas)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3002/admin/rodadas)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3002/admin/dashboard)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3002/participante/dashboard)",
+      "Bash(curl -v http://localhost:3002/admin/rodadas)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3002/admin/rodadas/1/empresas)"
+    ]
+  }
+}

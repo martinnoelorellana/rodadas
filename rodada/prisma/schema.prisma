@@ -1,0 +1,566 @@
+// RODADA – Schema Prisma
+// Cliente: MASO | Consultoria: InterAtiva
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum Role {
+  ADMIN
+  GESTOR
+  PARTICIPANTE
+}
+
+enum CompanyType {
+  MEI
+  ME
+  EPP
+  MEDIO_PORTE
+  GRANDE_PORTE
+  MULTINACIONAL
+  OUTRO
+}
+
+enum ParticipationType {
+  COMPRADOR
+  FORNECEDOR
+  PATROCINADOR
+  APOIADOR
+  CONVIDADO
+  FACILITADOR
+  ORGANIZADOR
+}
+
+enum ItemType {
+  MATERIAL
+  SERVICO
+}
+
+enum RoundStatus {
+  RASCUNHO
+  EM_PREPARACAO
+  PUBLICADA
+  EM_ANDAMENTO
+  ENCERRADA
+  CANCELADA
+}
+
+enum EventType {
+  ABERTURA
+  ENCERRAMENTO
+  SESSAO_REUNIOES
+  NETWORKING
+  COFFEE_BREAK
+  ALMOCO
+  PALESTRA
+  OUTRO
+}
+
+enum SlotStatus {
+  DISPONIVEL
+  OCUPADO
+  BLOQUEADO
+}
+
+enum BookStatus {
+  RASCUNHO
+  EM_REVISAO
+  APROVADO
+  PUBLICADO
+}
+
+enum AppointmentStatus {
+  CONFIRMADO
+  CANCELADO
+  REALIZADO
+  NAO_COMPARECEU
+  PENDENTE
+}
+
+enum EvaluatorRole {
+  COMPRADOR
+  FORNECEDOR
+}
+
+// ============================================================
+// AUTENTICAÇÃO
+// ============================================================
+
+model User {
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  passwordHash    String
+  role            Role      @default(PARTICIPANTE)
+  active          Boolean   @default(true)
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  participant Participant?
+  auditLogs   AuditLog[]
+
+  @@map("users")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}
+
+// ============================================================
+// EMPRESAS
+// ============================================================
+
+model Company {
+  id               String            @id @default(cuid())
+  name             String
+  tradeName        String?
+  legalName        String
+  documentType     String
+  document         String            @unique
+  foundedAt        DateTime?
+  companyType      CompanyType
+  country          String            @default("Brasil")
+  state            String?
+  city             String
+  zipCode          String?
+  street           String?
+  number           String?
+  complement       String?
+  neighborhood     String?
+  logoUrl          String?
+  website          String?
+  email            String
+  whatsapp         String?
+  phone            String?
+  active           Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  items          CompanyItem[]
+  participants   Participant[]
+  books          CompanyBook[]
+  buyerRounds    RoundBuyer[]
+  supplierRounds RoundSupplier[]
+  sponsoredRounds Round[]          @relation("RoundSponsor")
+  buyerSchedules BuyerSchedule[]
+  buyerAppts     Appointment[]    @relation("BuyerAppts")
+  supplierAppts  Appointment[]    @relation("SupplierAppts")
+
+  @@index([document])
+  @@map("companies")
+}
+
+model CompanyItem {
+  id        String @id @default(cuid())
+  companyId String
+  itemId    String
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  item    Item    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, itemId])
+  @@map("company_items")
+}
+
+// ============================================================
+// GRUPOS E ITENS
+// ============================================================
+
+model ItemGroup {
+  id          String   @id @default(cuid())
+  name        String
+  ncm         String?
+  type        ItemType
+  imageUrl    String?
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items            Item[]
+  roundBuyerGroups RoundBuyerGroup[]
+
+  @@map("item_groups")
+}
+
+model Item {
+  id          String   @id @default(cuid())
+  groupId     String
+  name        String
+  ncm         String?
+  type        ItemType
+  imageUrl    String?
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  group        ItemGroup     @relation(fields: [groupId], references: [id])
+  companyItems CompanyItem[]
+  bookItems    BookItem[]
+
+  @@index([groupId])
+  @@map("items")
+}
+
+// ============================================================
+// RODADAS
+// ============================================================
+
+model Round {
+  id              String      @id @default(cuid())
+  name            String
+  description     String?
+  sponsorId       String?
+  status          RoundStatus @default(RASCUNHO)
+  startDate       DateTime
+  endDate         DateTime
+  venue           String?
+  bannerUrl       String?
+  maxParticipants Int?
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  sponsor            Company?             @relation("RoundSponsor", fields: [sponsorId], references: [id])
+  buyers             RoundBuyer[]
+  suppliers          RoundSupplier[]
+  events             RoundEvent[]
+  meetingDates       RoundMeetingDate[]
+  slots              RoundSlot[]
+  participants       Participant[]
+  books              CompanyBook[]
+  appointments       Appointment[]
+  evaluationCriteria EvaluationCriteria[]
+
+  @@index([status])
+  @@map("rounds")
+}
+
+model RoundBuyer {
+  id        String @id @default(cuid())
+  roundId   String
+  companyId String
+
+  round   Round   @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id])
+
+  itemGroups RoundBuyerGroup[]
+
+  @@unique([roundId, companyId])
+  @@map("round_buyers")
+}
+
+model RoundBuyerGroup {
+  id           String @id @default(cuid())
+  roundBuyerId String
+  itemGroupId  String
+
+  roundBuyer RoundBuyer @relation(fields: [roundBuyerId], references: [id], onDelete: Cascade)
+  itemGroup  ItemGroup  @relation(fields: [itemGroupId], references: [id])
+
+  @@unique([roundBuyerId, itemGroupId])
+  @@map("round_buyer_groups")
+}
+
+model RoundSupplier {
+  id        String @id @default(cuid())
+  roundId   String
+  companyId String
+
+  round   Round   @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([roundId, companyId])
+  @@map("round_suppliers")
+}
+
+model RoundEvent {
+  id          String    @id @default(cuid())
+  roundId     String
+  type        EventType
+  title       String
+  description String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  location    String?
+  createdAt   DateTime  @default(now())
+
+  round Round @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@index([roundId])
+  @@map("round_events")
+}
+
+// ============================================================
+// DATAS E HORÁRIOS
+// ============================================================
+
+model RoundMeetingDate {
+  id                      String   @id @default(cuid())
+  roundId                 String
+  date                    DateTime @db.Date
+  startTime               String
+  endTime                 String
+  meetingDuration         Int
+  intervalBetweenMeetings Int
+  location                String?
+  table                   String?
+  facilitatorName         String?
+  notes                   String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  round Round       @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  slots RoundSlot[]
+
+  @@index([roundId])
+  @@map("round_meeting_dates")
+}
+
+model RoundSlot {
+  id            String     @id @default(cuid())
+  roundId       String
+  meetingDateId String
+  date          DateTime   @db.Date
+  startTime     String
+  endTime       String
+  table         String?
+  status        SlotStatus @default(DISPONIVEL)
+  blockReason   String?
+  createdAt     DateTime   @default(now())
+
+  round       Round            @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  meetingDate RoundMeetingDate @relation(fields: [meetingDateId], references: [id], onDelete: Cascade)
+  appointment Appointment?
+
+  buyerSlotAvailabilities BuyerSlotAvailability[]
+
+  @@index([roundId, status])
+  @@map("round_slots")
+}
+
+// ============================================================
+// AGENDA POR COMPRADOR
+// ============================================================
+
+model BuyerSchedule {
+  id        String   @id @default(cuid())
+  roundId   String
+  companyId String
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company            Company               @relation(fields: [companyId], references: [id])
+  slotAvailabilities BuyerSlotAvailability[]
+
+  @@unique([roundId, companyId])
+  @@map("buyer_schedules")
+}
+
+model BuyerSlotAvailability {
+  id              String  @id @default(cuid())
+  buyerScheduleId String
+  slotId          String
+  available       Boolean @default(true)
+
+  buyerSchedule BuyerSchedule @relation(fields: [buyerScheduleId], references: [id], onDelete: Cascade)
+  slot          RoundSlot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@unique([buyerScheduleId, slotId])
+  @@map("buyer_slot_availabilities")
+}
+
+// ============================================================
+// BOOKS
+// ============================================================
+
+model CompanyBook {
+  id           String     @id @default(cuid())
+  roundId      String
+  companyId    String
+  presentation String?    @db.Text
+  pitch        String?    @db.VarChar(500)
+  videoUrl     String?
+  status       BookStatus @default(RASCUNHO)
+  publishedAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  round   Round   @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id])
+  items   BookItem[]
+
+  @@unique([roundId, companyId])
+  @@map("company_books")
+}
+
+model BookItem {
+  id          String  @id @default(cuid())
+  bookId      String
+  itemId      String
+  imageUrl    String?
+  description String?
+  sortOrder   Int     @default(0)
+
+  book CompanyBook @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  item Item        @relation(fields: [itemId], references: [id])
+
+  @@unique([bookId, itemId])
+  @@map("book_items")
+}
+
+// ============================================================
+// PARTICIPANTES
+// ============================================================
+
+model Participant {
+  id                String            @id @default(cuid())
+  roundId           String
+  companyId         String
+  userId            String?           @unique
+  participationType ParticipationType
+  name              String
+  cpf               String
+  phone             String?
+  whatsapp          String?
+  email             String
+  photoUrl          String?
+  notes             String?
+  credentialQrCode  String?
+  active            Boolean           @default(true)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  round   Round   @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id])
+  user    User?   @relation(fields: [userId], references: [id])
+
+  checkIns    CheckIn[]
+  evaluations Evaluation[]
+
+  @@unique([roundId, cpf])
+  @@index([roundId])
+  @@map("participants")
+}
+
+// ============================================================
+// AGENDAMENTOS
+// ============================================================
+
+model Appointment {
+  id                String            @id @default(cuid())
+  roundId           String
+  slotId            String            @unique
+  buyerCompanyId    String
+  supplierCompanyId String
+  status            AppointmentStatus @default(CONFIRMADO)
+  cancelReason      String?
+  notes             String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  round           Round   @relation(fields: [roundId], references: [id])
+  slot            RoundSlot @relation(fields: [slotId], references: [id])
+  buyerCompany    Company @relation("BuyerAppts", fields: [buyerCompanyId], references: [id])
+  supplierCompany Company @relation("SupplierAppts", fields: [supplierCompanyId], references: [id])
+
+  checkIns    CheckIn[]
+  evaluations Evaluation[]
+
+  @@index([roundId])
+  @@map("appointments")
+}
+
+// ============================================================
+// CREDENCIAMENTO
+// ============================================================
+
+model CheckIn {
+  id            String   @id @default(cuid())
+  participantId String
+  appointmentId String?
+  type          String
+  checkedAt     DateTime @default(now())
+  checkedBy     String?
+  method        String?
+
+  participant Participant  @relation(fields: [participantId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@index([participantId])
+  @@map("check_ins")
+}
+
+// ============================================================
+// AVALIAÇÕES
+// ============================================================
+
+model EvaluationCriteria {
+  id          String  @id @default(cuid())
+  roundId     String
+  name        String
+  description String?
+  sortOrder   Int     @default(0)
+  active      Boolean @default(true)
+
+  round       Round             @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  evaluations EvaluationScore[]
+
+  @@map("evaluation_criteria")
+}
+
+model Evaluation {
+  id            String        @id @default(cuid())
+  appointmentId String
+  participantId String
+  evaluatorRole EvaluatorRole
+  comment       String?       @db.Text
+  submittedAt   DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  appointment Appointment       @relation(fields: [appointmentId], references: [id])
+  participant Participant       @relation(fields: [participantId], references: [id])
+  scores      EvaluationScore[]
+
+  @@unique([appointmentId, participantId])
+  @@map("evaluations")
+}
+
+model EvaluationScore {
+  id           String @id @default(cuid())
+  evaluationId String
+  criteriaId   String
+  score        Int
+
+  evaluation Evaluation         @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  criteria   EvaluationCriteria @relation(fields: [criteriaId], references: [id])
+
+  @@unique([evaluationId, criteriaId])
+  @@map("evaluation_scores")
+}
